@@ -123,7 +123,7 @@ import { ComponentSignature } from "kolay";
 <template>
   <ComponentSignature
     @package="."
-    @module="declarations/components/floating-window"
+    @module="declarations/components/floating-window/component"
     @name="FloatingWindowSignature"
   />
 </template>

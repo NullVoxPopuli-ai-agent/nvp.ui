@@ -712,7 +712,7 @@ import { ComponentSignature } from "kolay";
 <template>
   <ComponentSignature
     @package="."
-    @module="declarations/components/tile-tree"
+    @module="declarations/components/tile-tree/component"
     @name="TileTreeSignature"
   />
 </template>
