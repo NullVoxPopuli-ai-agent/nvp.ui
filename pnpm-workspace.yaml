@@ -12,6 +12,7 @@ packageExtensions:
       ember-source: ''
 patchedDependencies:
   ember-mobile-menu: patches/ember-mobile-menu.patch
+  kolay@6.0.2: patches/kolay@6.0.2.patch
 peerDependencyRules:
   allowAny:
     - typescript
