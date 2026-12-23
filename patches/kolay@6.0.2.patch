@@ -1,0 +1,63 @@
+diff --git a/dist/browser/modifier-CFCGogpN.js b/dist/browser/modifier-CFCGogpN.js
+index ab25a098218f472199e20a65f8593ca3acb06994..b6c363d55c106191f77b561c2d8c7e8fbd6cb65b 100644
+--- a/dist/browser/modifier-CFCGogpN.js
++++ b/dist/browser/modifier-CFCGogpN.js
+@@ -278,7 +278,7 @@ const isComponent = kind => kind === 'component';
+  * Only components' args are prefixed with a `@`,
+  * because only components have template-content.
+  */
+-const Args = setComponentTemplate(precompileTemplate("{{#if @info}}\n  {{!--\n    A <section>, like the other signature parts (Element, Blocks, Return):\n    a heading placed directly in the surrounding section would be\n    level-context for the sibling <section>s after it, nesting their\n    headings one level deeper. As uniform sibling sections, all of the\n    signature parts resolve to the same heading level.\n  --}}\n  <section>\n    <Heading class=\"typedoc__heading\">Arguments</Heading>\n    {{#each (listifyArgs @info) as |child|}}\n      <span class=\"typedoc__{{@kind}}-signature__arg\">\n        <span class=\"typedoc__{{@kind}}-signature__arg-info\">\n          <pre class=\"typedoc__name\">{{if (isComponent @kind) \"@\"}}{{child.name}}</pre>\n          {{#if (isIntrinsic child.type)}}\n            <Type @info={{child.type}} />\n          {{else if (isNamedTuple child)}}\n            <Type @info={{child.element}} />\n          {{/if}}\n        </span>\n\n        {{#if (getFlags child.flags)}}\n          {{!-- we can potentially display more flags here in the future --}}\n          <Flags @flags={{child.flags}} />\n        {{/if}}\n\n        {{#if (not (isIntrinsic child.type))}}\n          <Type @info={{child.type}} />\n        {{else if (isNamedTuple child)}}\n          <Type @info={{child.element}} />\n        {{else}}\n          <Comment @info={{child}} />\n        {{/if}}\n      </span>\n    {{/each}}\n  </section>\n{{/if}}", {
++const Args = setComponentTemplate(precompileTemplate("{{#if @info}}\n  {{!--\n    A <section>, like the other signature parts (Element, Blocks, Return):\n    a heading placed directly in the surrounding section would be\n    level-context for the sibling <section>s after it, nesting their\n    headings one level deeper. As uniform sibling sections, all of the\n    signature parts resolve to the same heading level.\n  --}}\n  <section>\n    <Heading class=\"typedoc__heading\">Arguments</Heading>\n    {{#each (listifyArgs @info) as |child|}}\n      <span class=\"typedoc__{{@kind}}-signature__arg\">\n        <span class=\"typedoc__{{@kind}}-signature__arg-info\">\n          <pre class=\"typedoc__name\">{{if (isComponent @kind) \"@\"}}{{child.name}}</pre>\n          {{#if (isIntrinsic child.type)}}\n            <Type @info={{child.type}} />\n          {{else if (isNamedTuple child)}}\n            <Type @info={{child.element}} />\n          {{/if}}\n        </span>\n\n        {{#if (getFlags child.flags)}}\n          {{!-- we can potentially display more flags here in the future --}}\n          <Flags @flags={{child.flags}} />\n        {{/if}}\n\n        {{#if (not (isIntrinsic child.type))}}\n          <Type @info={{child.type}} />\n        {{else if (isNamedTuple child)}}\n          <Type @info={{child.element}} />\n        {{/if}}\n        <Comment @info={{child}} />\n      </span>\n    {{/each}}\n  </section>\n{{/if}}", {
+   strictMode: true,
+   scope: () => ({
+     Heading,
+@@ -321,6 +321,12 @@ function listifyArgs(info) {
+   if (declaration) {
+     return listifyArgs(declaration);
+   }
++  if ('type' in info && info.type && info.type.type === 'intersection') {
++    return info.type.types.flatMap(type => listifyArgs({
++      type,
++      project: info.project
++    }));
++  }
+   console.warn('unhandled', info);
+   return [];
+ }
+@@ -499,9 +505,10 @@ const ComponentDeclaration = setComponentTemplate(precompileTemplate("<Element @
+     Blocks
+   })
+ }), templateOnly());
+-const Blocks = setComponentTemplate(precompileTemplate("{{#if @info}}\n  <section>\n    <Heading class=\"typedoc__heading\">Blocks</Heading>\n    {{#each @info.type.declaration.children as |child|}}\n      <span class=\"typedoc__component-signature__block\">\n        <pre class=\"typedoc__name\">&lt;:{{child.name}}&gt;</pre>\n        {{!-- <span class='typedoc-category'>Properties </span> --}}\n        <div class=\"typedoc__property\">\n          <Type @info={{child.type}} />\n          <Comment @info={{child}} />\n        </div>\n      </span>\n    {{/each}}\n  </section>\n{{/if}}", {
++const Blocks = setComponentTemplate(precompileTemplate("{{#if @info}}\n  <section>\n    <Heading class=\"typedoc__heading\">Blocks</Heading>\n    {{#each (listifyArgs @info) as |child|}}\n      <span class=\"typedoc__component-signature__block\">\n        <pre class=\"typedoc__name\">&lt;:{{child.name}}&gt;</pre>\n        {{!-- <span class='typedoc-category'>Properties </span> --}}\n        <div class=\"typedoc__property\">\n          <Type @info={{child.type}} />\n          <Comment @info={{child}} />\n        </div>\n      </span>\n    {{/each}}\n  </section>\n{{/if}}", {
+   strictMode: true,
+   scope: () => ({
++    listifyArgs,
+     Heading,
+     Type,
+     Comment
+@@ -970,7 +977,10 @@ const Literal = setComponentTemplate(precompileTemplate("<div class=\"typedoc__l
+     literalAsString
+   })
+ }), templateOnly());
+-const Type = setComponentTemplate(precompileTemplate("<Consume @key=\"project\" as |project|>\n  {{#let (getComponentSignature @info.declaration project.data) as |maybe|}}\n    {{#if maybe}}\n      {{!-- a component signature in a type position renders compactly \u2014\n          the class scopes the code-like styling --}}\n      <span class=\"typedoc__nested-signature\">\n        <ComponentDeclaration @signature={{maybe}} />\n      </span>\n    {{else if (isInvokable @info)}}\n      {{!-- a component/modifier/helper renders as its signature --}}\n      <Invokable @info={{@info}} @project={{project.data}} />\n    {{else if (isReference @info)}}\n      {{!-- @glint-expect-error --}}\n      <Reference @info={{@info}} />\n    {{else if (isQuery @info)}}\n      <Type @info={{@info.queryType}} />\n    {{else if (isReflection @info)}}\n      {{!-- @glint-expect-error --}}\n      <Reflection @info={{@info}} />\n    {{else if (isIntrinsic @info)}}\n      {{!-- @glint-expect-error --}}\n      <Intrinsic @info={{@info}} />\n    {{else if (isTuple @info)}}\n      {{!-- @glint-expect-error --}}\n      <Tuple @info={{@info}} />\n    {{else if (isNamedTuple @info)}}\n      <NamedTuple @info={{@info}} />\n    {{else if (isVoidIntrinsic @info)}}\n      {{!-- @glint-expect-error --}}\n      <VoidIntrinsic @info={{@info}} />\n    {{else if (isArray @info)}}\n      <Array @info={{@info}} />\n    {{else if (isFn @info)}}\n      {{!-- @glint-expect-error --}}\n      <Function @info={{@info}} />\n    {{else if (isUnion @info)}}\n      <Union @info={{@info}} />\n    {{else if (isLiteral @info)}}\n      <Literal @info={{@info}} />\n    {{else if (isUnknownType @info)}}\n      <Unknown @info={{@info}} />\n    {{else}}\n      {{!-- template-lint-disable no-log --}}\n      {{log \"Unknown Type\" @info}}\n    {{/if}}\n  {{/let}}\n</Consume>", {
++const isTypeOperator = x => x?.type === 'typeOperator';
++const isTemplateLiteral = x => x?.type === 'templateLiteral';
++const isIntersection = x => x?.type === 'intersection';
++const Type = setComponentTemplate(precompileTemplate("<Consume @key=\"project\" as |project|>\n  {{#let (getComponentSignature @info.declaration project.data) as |maybe|}}\n    {{#if maybe}}\n      {{!-- a component signature in a type position renders compactly \u2014\n          the class scopes the code-like styling --}}\n      <span class=\"typedoc__nested-signature\">\n        <ComponentDeclaration @signature={{maybe}} />\n      </span>\n    {{else if (isInvokable @info)}}\n      {{!-- a component/modifier/helper renders as its signature --}}\n      <Invokable @info={{@info}} @project={{project.data}} />\n    {{else if (isReference @info)}}\n      {{!-- @glint-expect-error --}}\n      <Reference @info={{@info}} />\n    {{else if (isQuery @info)}}\n      <Type @info={{@info.queryType}} />\n    {{else if (isReflection @info)}}\n      {{!-- @glint-expect-error --}}\n      <Reflection @info={{@info}} />\n    {{else if (isIntrinsic @info)}}\n      {{!-- @glint-expect-error --}}\n      <Intrinsic @info={{@info}} />\n    {{else if (isTuple @info)}}\n      {{!-- @glint-expect-error --}}\n      <Tuple @info={{@info}} />\n    {{else if (isNamedTuple @info)}}\n      <NamedTuple @info={{@info}} />\n    {{else if (isVoidIntrinsic @info)}}\n      {{!-- @glint-expect-error --}}\n      <VoidIntrinsic @info={{@info}} />\n    {{else if (isArray @info)}}\n      <Array @info={{@info}} />\n    {{else if (isFn @info)}}\n      {{!-- @glint-expect-error --}}\n      <Function @info={{@info}} />\n    {{else if (isUnion @info)}}\n      <Union @info={{@info}} />\n    {{else if (isLiteral @info)}}\n      <Literal @info={{@info}} />\n    {{else if (isUnknownType @info)}}\n      <Unknown @info={{@info}} />\n    {{else if (isTypeOperator @info)}}\n      <span class=\"typedoc__type-operator\">{{@info.operator}}</span>\n      <Type @info={{@info.target}} />\n    {{else if (isTemplateLiteral @info)}}\n      <div class=\"typedoc__literal\">{{String @info}}</div>\n    {{else if (isIntersection @info)}}\n      {{#each @info.types as |type index|}}\n        {{#if index}}&amp;{{/if}}\n        <Type @info={{type}} />\n      {{/each}}\n    {{else}}\n      {{!-- template-lint-disable no-log --}}\n      {{log \"Unknown Type\" @info}}\n    {{/if}}\n  {{/let}}\n</Consume>", {
+   strictMode: true,
+   scope: () => ({
+     Consume,
+@@ -1001,7 +1011,11 @@ const Type = setComponentTemplate(precompileTemplate("<Consume @key=\"project\"
+     isLiteral,
+     Literal,
+     isUnknownType,
+-    Unknown
++    Unknown,
++    isTypeOperator,
++    isTemplateLiteral,
++    isIntersection,
++    String
+   })
+ }), templateOnly());
+ 
